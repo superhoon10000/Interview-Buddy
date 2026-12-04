@@ -36,7 +36,12 @@ async function readJsonResponse(response) {
       payload?.error ||
       payload?.message ||
       `AI evaluation request failed (${response.status}).`;
-    throw new Error(message);
+    const serviceError = new Error(message);
+    serviceError.code = payload?.code || "ai-evaluation-error";
+    serviceError.status = response.status;
+    serviceError.quota = payload?.quota || null;
+    serviceError.retryAfterSeconds = payload?.retryAfterSeconds || null;
+    throw serviceError;
   }
 
   return payload;

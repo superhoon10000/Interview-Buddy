@@ -196,6 +196,11 @@ function InterviewSessionPage({
   ] = useState(null);
 
   const [
+    evaluationNeedsReview,
+    setEvaluationNeedsReview,
+  ] = useState(false);
+
+  const [
     answeredQuestions,
     setAnsweredQuestions,
   ] = useState([]);
@@ -469,6 +474,8 @@ function InterviewSessionPage({
       null
     );
 
+    setEvaluationNeedsReview(false);
+
     setIsSubmitting(
       false
     );
@@ -478,7 +485,8 @@ function InterviewSessionPage({
     if (
       !currentQuestion ||
       isSubmitting ||
-      evaluationResult
+      evaluationResult ||
+      evaluationNeedsReview
     ) {
       return;
     }
@@ -690,9 +698,19 @@ function InterviewSessionPage({
           ? "Unable to check your answer. Please try again."
           : "Unable to evaluate your response. Please try again.";
 
+      const userMessage =
+        error?.code === "AI_TEMPORARILY_UNAVAILABLE"
+          ? `The AI grader is temporarily busy. Your answer was not graded. Please try again in ${error.retryAfterSeconds || 5} seconds.`
+          : error?.code === "EVALUATION_REVIEW_REQUIRED"
+            ? "We could not confirm whether your answer was graded. It has been saved for review; please continue to the next question."
+            : error?.message || fallbackMessage;
+
+      if (error?.code === "EVALUATION_REVIEW_REQUIRED") {
+        setEvaluationNeedsReview(true);
+      }
+
       setSubmissionError(
-        error?.message ||
-          fallbackMessage
+        userMessage
       );
     } finally {
       setIsSubmitting(false);
@@ -1719,7 +1737,7 @@ function InterviewSessionPage({
               </button>
 
               <div className="sessionPrimaryActions">
-                {!evaluationResult && (
+                {!evaluationResult && !evaluationNeedsReview && (
                   <button
                     type="button"
                     className="ib-button ib-button--primary"
@@ -1736,7 +1754,7 @@ function InterviewSessionPage({
                   </button>
                 )}
 
-                {evaluationResult &&
+                {(evaluationResult || evaluationNeedsReview) &&
                   currentQuestionIndex <
                     questions.length -
                       1 && (
@@ -1751,7 +1769,7 @@ function InterviewSessionPage({
                     </button>
                   )}
 
-                {evaluationResult &&
+                {(evaluationResult || evaluationNeedsReview) &&
                   currentQuestionIndex ===
                     questions.length -
                       1 && (
