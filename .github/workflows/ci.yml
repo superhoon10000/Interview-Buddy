@@ -155,8 +155,25 @@ jobs:
       - name: Run frontend lint
         run: npm run lint
 
-      - name: Run frontend tests
-        run: npm test -- --watchAll=false
+      - name: Run frontend tests and measure authentication coverage
+        run: |
+          npm test -- --watchAll=false --coverage \
+            --collectCoverageFrom='src/context/AuthContext.js' \
+            --collectCoverageFrom='src/services/authService.js' \
+            --collectCoverageFrom='src/components/common/protectedRoute.js' \
+            --collectCoverageFrom='src/pages/LoginPage.js' \
+            --collectCoverageFrom='src/pages/RegisterPage.js' \
+            --coverageReporters=text \
+            --coverageReporters=json-summary \
+            --coverageReporters=lcov
+
+      - name: Upload authentication coverage
+        uses: actions/upload-artifact@v4
+        with:
+          name: auth-coverage-${{ github.run_id }}-${{ github.run_attempt }}
+          path: coverage/
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Test deployment smoke test runner
         run: node --test scripts/smoke-test.test.mjs
